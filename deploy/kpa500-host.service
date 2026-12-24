@@ -1,0 +1,28 @@
+[Unit]
+Description=KPA500 Remote Host
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kpa500-host
+Group=kpa500-host
+SupplementaryGroups=@SERIAL_GROUP@
+RuntimeDirectory=kpa500-host
+RuntimeDirectoryMode=0755
+ExecStart=/usr/local/bin/kpa500-host -local-status -config /etc/kpa500-host.json
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+/dist/
+/kpa500-host
+/kpa500-host.json
+/Windows-simulator-login.txt
+/config*.json
+.env
+.env.*
+.DS_Store
+__pycache__/

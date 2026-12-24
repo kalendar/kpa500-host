@@ -1,0 +1,46 @@
+name: Test and package KPA500 Host
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go mod verify && go vet ./... && go test -race ./...
+      - run: ./build.sh
+      - name: Exercise the system service on this disposable runner
+        working-directory: dist/release
+        run: sudo python3 ../../tests/systemd.py --disposable-vm
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Build versioned installer and binaries
+        env:
+          VERSION: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: ./build.sh
+      - name: Save a draft for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --draft --generate-notes \
+            dist/release/install.sh dist/release/SHA256SUMS dist/release/kpa500-host-linux-* \
+            dist/kpa500-host-linux.tar.gz dist/release/THIRD-PARTY.txt dist/release/LICENSE dist/release/README.md
